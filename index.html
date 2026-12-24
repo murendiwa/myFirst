@@ -8,7 +8,7 @@
         content="Murendiwa (Candyy), a second-year software development student from Limpopo, based in Pretoria. Music, chess, money and things built from scratch." />
     <meta name="theme-color" content="#1a34d6" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Murendiwa's Bubble" />
+    <meta property="og:title" content="MRY.com" />
     <meta property="og:description" content="Software development student, music collector, chess player." />
 
     <meta property="og:url" content="https://murendiwa.github.io/myFirst/" />
@@ -22,7 +22,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600&family=Sacramento&family=Silkscreen:wght@400;700&family=VT323&display=swap"
         rel="stylesheet" />
-    <title>Murendiwa's Bubble</title>
+    <title>MRY.com</title>
 </head>
 
 <body>
@@ -34,6 +34,7 @@
             <li><a href="#hobbies">Hobbies</a></li>
             <li><a href="#contact">Contact me</a></li>
         </ul>
+        <span class="prog" id="prog" aria-hidden="true"></span>
     </nav>
     <section id="home">
         <div class="stars" id="stars" aria-hidden="true"></div>
@@ -125,6 +126,23 @@
     </section>
 
     <section id="hobbies">
+        <!-- the sunset: these layers fade in one after the other as you scroll (see "sunset scroll" in the script) -->
+        <div class="dusk" id="dusk" aria-hidden="true">
+            <div class="sk sk-gold"></div>
+            <div class="sk sk-set"></div>
+            <div class="sk sk-night"></div>
+            <div class="stars nstars"></div>
+            <div class="moon"></div>
+            <div class="sun"><i></i></div>
+            <svg class="birds" viewBox="0 0 150 60" fill="none" stroke="#0a1330" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M4 30 Q12 20 18 30 Q24 20 32 30" />
+                <path d="M44 14 Q51 5 56 14 Q61 5 68 14" />
+                <path d="M52 44 Q59 35 64 44 Q69 35 76 44" />
+                <path d="M88 24 Q94 16 99 24 Q104 16 110 24" />
+                <path d="M118 46 Q123 39 127 46 Q131 39 136 46" />
+            </svg>
+        </div>
         <div class="in">
             <h2>Hobbies</h2>
             <div class="tabs" role="tablist">
@@ -847,8 +865,22 @@
         const paintSnd = () => { sb.textContent = "Sound: " + (snd ? "on" : "off"); sb.setAttribute("aria-pressed", snd); };
         paintSnd();
         sb.onclick = () => { snd = !snd; paintSnd(); try { localStorage.setItem("snd", snd ? "1" : "0"); } catch (e) { } };
+        // a little music note floats up from every key you play
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const floatNote = (key) => {
+            if (calm) return;
+            const n = document.createElement("span");
+            n.className = "fnote";
+            n.setAttribute("aria-hidden", "true");
+            n.textContent = Math.random() < 0.5 ? "\u266A" : "\u266B";
+            n.style.left = key.offsetLeft + key.offsetWidth / 2 + "px";
+            n.style.setProperty("--dx", Math.round(Math.random() * 50 - 25) + "px");
+            K.append(n);
+            setTimeout(() => n.remove(), 1200);
+        };
         const hit = (s, e) => {
             if (snd) play(s);
+            floatNote(e);
             e.classList.add("on");
             setTimeout(() => e.classList.remove("on"), 160);
         };
@@ -1196,7 +1228,7 @@
         // fade-up as sections scroll into view (only things below the first screen; skipped for reduced motion)
         if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
             const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); rv.unobserve(e.target) } }), { threshold: 0.12 });
-            document.querySelectorAll('#about h2, #about .me, #about .cols > div > p, #about .facts, #about .trip, #hobbies h2, #hobbies .tabs, #hobbies .pane.on, #contact .in > div').forEach((el, k) => {
+            document.querySelectorAll('#about .me, #about .cols > div > p, #about .facts, #about .trip, #hobbies .tabs, #hobbies .pane.on, #contact .in > div').forEach((el, k) => {
                 if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('rv'); rv.observe(el) }
             });
         }
@@ -1259,6 +1291,106 @@
                 vis = es[0].isIntersecting; box.classList.toggle("off", !vis);
                 clearTimeout(t); if (vis) t = setTimeout(shoot, 2500);
             }).observe(sec);
+        })();
+
+        // sunset scroll: the sun sets behind the city as you scroll through Hobbies, then the lights come on
+        (function () {
+            // EDIT ME: where the sun starts and where it sets, as % across the screen
+            const SUN_FROM = 88, SUN_TO = 68;
+            const sec = $('hobbies'), dusk = $('dusk'), city = sec.querySelector('.city'); if (!dusk) return;
+            const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const q = c => dusk.querySelector(c), gold = q('.sk-gold'), set = q('.sk-set'), night = q('.sk-night'),
+                sun = q('.sun'), red = q('.sun i'), moon = q('.moon'), stars = q('.nstars');
+            const clamp = n => Math.max(0, Math.min(1, n)), ramp = (p, a, b) => { const t = clamp((p - a) / (b - a)); return t * t * (3 - 2 * t) };
+            let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // same sky every visit
+
+            for (let i = 0; i < 80; i++) {
+                const s = document.createElement('i'), z = rnd() > .8 ? 2.5 : 1.5;
+                s.style.cssText = 'left:' + (rnd() * 100).toFixed(2) + '%;top:' + (rnd() * 100).toFixed(2) + '%;width:' + z + 'px;height:' + z + 'px;animation-duration:' + (2.5 + rnd() * 4).toFixed(1) + 's;animation-delay:-' + (rnd() * 6).toFixed(1) + 's';
+                stars.append(s);
+            }
+
+            // every window in the city switches on at its own moment
+            const wins = [...city.querySelectorAll('rect[width="6"][height="8"]')].map(el => ({ el, at: .6 + rnd() * .36 })).sort((a, b) => a.at - b.at);
+            wins.forEach(w => w.el.classList.add('win'));
+            let lit = 0, H = 0, cityH = 0, vh = 0, cur = -1, raf = 0;
+
+            function draw(p) {
+                gold.style.opacity = ramp(p, .12, .45);
+                set.style.opacity = ramp(p, .4, .7);
+                night.style.opacity = ramp(p, .78, 1);
+                stars.style.opacity = moon.style.opacity = ramp(p, .82, 1);
+                // the sun hangs in the sky, touches the rooftops at DOWN, then sinks behind them
+                const DOWN = .72, t = clamp(p / DOWN), s = ramp(p, DOWN, 1), y0 = 130, y1 = H - cityH * .85;
+                const y = y0 + (y1 - y0) * t - Math.sin(Math.PI * t) * vh * .16 + (H - y1) * s;
+                sun.style.transform = 'translate3d(' + sec.clientWidth * (SUN_FROM + (SUN_TO - SUN_FROM) * t) / 100 + 'px,' + y + 'px,0) scale(' + (1 + ramp(p, .3, .8) * .35) + ')';
+                sun.style.opacity = ramp(p, 0, .1) * (1 - ramp(p, .9, 1));
+                red.style.opacity = ramp(p, .4, .8);
+                moon.style.transform = 'translate3d(0,' + (1 - ramp(p, .75, 1)) * 140 + 'px,0)';
+                while (lit < wins.length && wins[lit].at <= p) wins[lit++].el.classList.add('lit');
+                while (lit > 0 && wins[lit - 1].at > p) wins[--lit].el.classList.remove('lit');
+                sec.classList.toggle('is-set', p > .5 && p <= .86);
+                sec.classList.toggle('is-night', p > .86);
+                document.documentElement.classList.toggle('moonlit', p > .9);   // the dot next to MRY turns into a moon
+            }
+            // 0 = Hobbies has just come into view, 1 = the city is in the middle of the screen
+            const goal = () => clamp((vh * .5 - sec.getBoundingClientRect().top) / (H - vh * .1));
+            function measure() { H = sec.offsetHeight; cityH = city.offsetHeight; vh = innerHeight }
+            function frame() {
+                raf = 0;
+                const g = goal(), d = g - cur;
+                cur = Math.abs(d) < .0008 ? g : cur + d * .14;   // glide, so a mouse wheel doesn't make the sun jump
+                draw(cur);
+                if (cur !== g) raf = requestAnimationFrame(frame);
+            }
+            const wake = () => { if (!raf) raf = requestAnimationFrame(frame) };
+            measure();
+            if (reduce) { const still = () => { measure(); draw(.7) }; still(); new ResizeObserver(still).observe(sec); return }   // a still sunset
+            cur = goal(); draw(cur);
+            addEventListener('scroll', wake, { passive: true });
+            const re = () => { measure(); draw(cur); wake() };
+            addEventListener('resize', re); new ResizeObserver(re).observe(sec);   // the Music, Photos and Money tabs have different heights
+        })();
+
+        // small scroll and entrance animations
+        (function () {
+            const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // amber line under the menu: how far down the page you are. The About clouds also drift a little as you scroll
+            const prog = $('prog'), sky = $('sky'), about = $('about'); let raf = 0;
+            const paint = () => {
+                raf = 0;
+                prog.style.transform = 'scaleX(' + Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) + ')';
+                if (!reduce) { const r = about.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) sky.style.transform = 'translate3d(0,' + (-r.top * .12).toFixed(1) + 'px,0)' }
+            };
+            const wake = () => { if (!raf) raf = requestAnimationFrame(paint) };
+            addEventListener('scroll', wake, { passive: true }); addEventListener('resize', wake); paint();
+            if (reduce) return;
+
+            // run fn once, the first time el is on screen
+            const once = (el, fn, threshold) => { const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { o.disconnect(); fn() } }, { threshold }); o.observe(el) };
+
+            // section headings: the letters pop up one by one (screen readers still get the whole heading)
+            document.querySelectorAll('section h2').forEach(h => {
+                const text = h.textContent.trim(); let n = 0;
+                h.setAttribute('aria-label', text); h.textContent = ''; h.classList.add('hl');
+                text.split(' ').forEach((word, i) => {
+                    if (i) h.append(' ');
+                    const w = document.createElement('span'); w.setAttribute('aria-hidden', 'true');
+                    [...word].forEach(c => { const l = document.createElement('i'); l.textContent = c; l.style.setProperty('--i', n++); w.append(l) });
+                    h.append(w);
+                });
+                once(h, () => h.classList.add('go'), .4);
+            });
+
+            // facts card and social buttons come in one after the other
+            document.querySelectorAll('.facts > *').forEach((el, i) => el.style.setProperty('--i', i >> 1));
+            document.querySelectorAll('.icons .ic').forEach((el, i) => el.style.setProperty('--i', i));
+
+            // the piano lights up from left to right the first time you see it, to show it can be played
+            once(K, () => [...K.querySelectorAll('.w')].forEach((k, i) => setTimeout(() => { k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 170) }, 300 + i * 65)), .6);
+
+            // gold and lava underground only glow while Contact is on screen
+            new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('live', e.isIntersecting))).observe($('contact'));
         })();
     </script>
 </body>
